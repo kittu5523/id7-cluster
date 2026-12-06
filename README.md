@@ -6,11 +6,21 @@
 
 ## Kluster
 
-<p align="center"><img src="docs/images/cluster-neon.png" width="900" alt="Neon theme on the instrument cluster (bench)"></p>
-
 Redraws the whole instrument cluster in one of our own themes. Pick the theme on the center screen, or let it follow the SPORT / COMFORT / ECO PRO buttons. [Read more](apps/kluster/README.md)
 
-**Themes:** **Neon**, a cyan-to-magenta rev ring round a big speed, with oil, water and fuel bars.
+**Neon**: a cyan-to-magenta rev ring round a big speed, with oil, water and fuel bars.
+<p align="center"><img src="docs/images/cluster-neon.png" width="900" alt="Neon theme (bench)"></p>
+
+**Glass Cockpit**: an airliner PFD: speed and rpm tapes round a horizon, engine dials, caution lights, a G-meter.
+<p align="center"><img src="docs/images/cluster-glass.png" width="900" alt="Glass Cockpit theme (bench)"></p>
+
+**Six Pack**: ten round analog instruments in panels.
+<p align="center"><img src="docs/images/cluster-sixpack.png" width="900" alt="Six Pack theme (bench)"></p>
+
+**Fighter HUD**: green lines on black, pitch ladder and tapes.
+<p align="center"><img src="docs/images/cluster-fighter.png" width="900" alt="Fighter HUD theme (bench)"></p>
+
+The car sends no heading, pitch or roll, so the cockpit horizons move with the g-forces, and a range tape stands where an aircraft shows its heading.
 
 ## Install
 

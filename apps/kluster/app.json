@@ -1,8 +1,8 @@
 {
   "id": "kluster",
   "title": "Kluster",
-  "description": "Kluster: our own iDrive 7 instrument-cluster themes (Neon), drawn with bimmer-lab's Cluster Themes engine (MIT)",
-  "version": "0.3.0",
+  "description": "Kluster: our own iDrive 7 instrument-cluster themes (Neon, Glass Cockpit, Six Pack, Fighter HUD), drawn with bimmer-lab's Cluster Themes engine (MIT)",
+  "version": "0.4.0",
   "vendor": "custom",
   "loggingId": "KLS1",
   "autostart": true,
@@ -125,6 +125,18 @@
         [
           "neon",
           "Neon"
+        ],
+        [
+          "glass",
+          "Glass Cockpit"
+        ],
+        [
+          "sixpack",
+          "Six Pack"
+        ],
+        [
+          "fighter",
+          "Fighter HUD"
         ]
       ]
     },
@@ -147,6 +159,18 @@
         [
           "neon",
           "Neon"
+        ],
+        [
+          "glass",
+          "Glass Cockpit"
+        ],
+        [
+          "sixpack",
+          "Six Pack"
+        ],
+        [
+          "fighter",
+          "Fighter HUD"
         ]
       ]
     },
@@ -163,6 +187,18 @@
         [
           "neon",
           "Neon"
+        ],
+        [
+          "glass",
+          "Glass Cockpit"
+        ],
+        [
+          "sixpack",
+          "Six Pack"
+        ],
+        [
+          "fighter",
+          "Fighter HUD"
         ]
       ]
     },
@@ -179,6 +215,18 @@
         [
           "neon",
           "Neon"
+        ],
+        [
+          "glass",
+          "Glass Cockpit"
+        ],
+        [
+          "sixpack",
+          "Six Pack"
+        ],
+        [
+          "fighter",
+          "Fighter HUD"
         ]
       ]
     },
@@ -199,6 +247,18 @@
         [
           "neon",
           "Neon"
+        ],
+        [
+          "glass",
+          "Glass Cockpit"
+        ],
+        [
+          "sixpack",
+          "Six Pack"
+        ],
+        [
+          "fighter",
+          "Fighter HUD"
         ]
       ]
     },
@@ -219,6 +279,18 @@
         [
           "neon",
           "Neon"
+        ],
+        [
+          "glass",
+          "Glass Cockpit"
+        ],
+        [
+          "sixpack",
+          "Six Pack"
+        ],
+        [
+          "fighter",
+          "Fighter HUD"
         ]
       ]
     },

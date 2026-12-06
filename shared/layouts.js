@@ -45,6 +45,12 @@ const TYPES = {
     ribbon: ['curve', 'span'],
     deco: [],
     nav: [],
+    // Kluster's cockpit instruments (kittu5523; shared/hud.js header)
+    gauge: ['signal', 'min', 'max'],
+    horizon: [],
+    tape: ['signal', 'upp', 'minor', 'major'],
+    slip: [],
+    annun: ['lights'],
 };
 const CLASSES = ['ambient', 'content', 'overlay', 'alert'];
 

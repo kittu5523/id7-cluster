@@ -164,6 +164,24 @@
  *             Proven by Redline with CarPlay / Apple Maps only; Waze over CarPlay sends the car no turns.
  *             Any text or badge with "navHide": true is drawn empty while the nav widget shows a turn (a layout with no
  *             free corner puts the directions over something less needed then).
+ * Kluster's cockpit instruments (kittu5523; layouts written by tools/gen_kluster.js):
+ *   gauge     effect layer (shaders.js gauge): a round dial, "signal" between "min" and "max" in the display unit of "unit"
+ *             (speed, dist, temp, pressure; "minUs" / "maxUs" while that kind shows in US units), "style" needle | sector,
+ *             "start" / "sweep" degrees clockwise from 12 o'clock (225 / 270), "majors" intervals with "minors" each,
+ *             "bands" [[from, to (0..1 of the sweep), role, inner, outer (fractions of the radius)] x up to 3], "redline":
+ *             true adds a red band from the "redline" setting; roles "face", "ring", "line", "fill", "needle"
+ *   horizon   effect layer (shaders.js horizon): an attitude indicator moved by the g-forces (the car sends no pitch or
+ *             roll): "rollK" / "pitchK" degrees per g, "ppd" px per degree, "style" glass | round | hud; roles "sky",
+ *             "ground", "line", "sym"
+ *   tape      effect layer (shaders.js tape): a moving tape, "signal" in "unit", "upp" units per px, "minor" / "major"
+ *             tick steps, "step" between the numbers (drawn from a glyph atlas of "font", 0: none), "orient" v | h,
+ *             "side" 1 | -1, "box" [w, h] readout box, "barber": true (from the redline), "bug": "shift", "style" hud
+ *   slip      effect layer (shaders.js slip): a turn coordinator's ball, out of the turn with the lateral g ("max" g)
+ *   annun     effect layer (shaders.js annun): up to 6 lights "lights" [{ x, y, w, h, when, tone amber | red }], lit while
+ *             their condition holds (_cond: shift, revlim, oilhot, clthot, lowfuel, cold)
+ *   Text "litWhen": one of those conditions turns it "litColor" (ink): an annunciator's label. Tokens {{gearPrev}} /
+ *   {{gearNext}}: the gears either side while driving. Virtual settings "usSpeed" / "usTemp" / "usPressure" (bool) toggle
+ *   a dial's printed numbers between the metric and US sets.
  * Any image widget: "own": true gives it its own image layer instead of a place in a packed sheet (above).
  * Any widget: "conn": 0..3 puts its layer (or its sheet) on that connection to cluster-render. The 8-layer limit
  *   is per connection, so a second socket from the same app gets another 8 (DukeAPenguin saw 28 layers over four
@@ -330,6 +348,7 @@ const G_ENV_TEX = 64;                   // the envelope asset's width (R8, 64 x 
 // warnings (page.js Alerts): a readout of oil / coolant / boost over its limit flashes in the shift red
 const WARN = { oil: 'warnOil', coolant: 'warnCoolant', boost: 'warnBoost' };
 const WARN_FLASH_MS = 300;
+const LOW_FUEL = 0.15;            // (Kluster) the "lowfuel" annunciator: under 15 % of the tank
 // a tile's bar (the Dyno theme's "tiles") per sensor (sensors.js id): the raw reading (hud _raw) between min and
 // max, "z" for a zoned bar (blue, dark blue, red past u_at); a sensor not here has no bar. rpm runs to the bar max.
 const TILE_BAR = {
@@ -731,6 +750,11 @@ class HudApp {
         if (key === 'mapUp') return !!(this.waze && this.waze.up && this.ctx.settings.get('mapInTheme') === true);
         // "ribScale": not saved, the Ribbon's scale numbers to show: thousands on the bar, "c" while the camera dip is on
         if (key === 'ribScale') return String(this._barMax() / 1000) + (this._cameraOn() ? 'c' : '');
+        // "usSpeed" / "usTemp" / "usPressure" (Kluster): not saved, whether that kind of reading shows in US units now, so
+        // a dial's printed numbers can toggle between the two sets ("toggle": "usTemp" / "!usTemp")
+        if (key === 'usSpeed' || key === 'usTemp' || key === 'usPressure') {
+            return key === 'usSpeed' ? this.setting('units') === 'us' : this._us(key === 'usTemp' ? 'temp' : 'pressure');
+        }
         const s = this.ctx.settings.item(key);
         const v = this.ctx.settings.get(key);
         if (!s) return v;
@@ -1544,6 +1568,40 @@ class HudApp {
 
     _barMax(w) { return Math.ceil(this.setting('redline') / 1000) * 1000 + ((w && w.over) || 0); }
 
+    /**
+     * (Kluster) An annunciator condition, true while it holds: shift (at the shift point, as "hotWhen": "now"), revlim (at
+     * or past the redline), oilhot / clthot (over "warnOil" / "warnCoolant"), lowfuel (under LOW_FUEL of the tank), cold
+     * (oil under 80 C, as {{warm}}). Unknown names and missing readings are false.
+     */
+    _cond(name) {
+        switch (name) {
+            case 'shift': return !!this._shift().now;
+            case 'revlim': { const r = this._raw('rpm'); return isNum(r) && r >= this.setting('redline'); }
+            case 'oilhot': return !!this._overLimit('oil');
+            case 'clthot': return !!this._overLimit('coolant');
+            case 'lowfuel': { const f = this._raw('fuel'); return isNum(f) && f < LOW_FUEL; }
+            case 'cold': { const o = this._raw('oil'); return isNum(o) && o < 80; }
+            default: return false;
+        }
+    }
+
+    /** (Kluster) A raw reading in the display unit of its kind ("speed": km/h or mph, "dist": km or mi, "temp": C or F,
+     *  "pressure": bar or psi); any other kind, or none, as it is. Null stays null. */
+    _disp(v, unit) {
+        if (!isNum(v)) return null;
+        if ((unit === 'speed' || unit === 'dist') && this.setting('units') === 'us') return v * 0.621371;
+        if (unit === 'temp' && this._us('temp')) return v * 9 / 5 + 32;
+        if (unit === 'pressure' && this._us('pressure')) return v * 14.5038;
+        return v;
+    }
+    /** (Kluster) A widget's "min" / "max" in the display unit now: "minUs" / "maxUs" while its unit shows in US units. */
+    _lim(w, k) {
+        const us = (w.unit === 'speed' || w.unit === 'dist') ? this.setting('units') === 'us'
+            : w.unit === 'temp' ? this._us('temp') : w.unit === 'pressure' ? this._us('pressure') : false;
+        const kUs = k + 'Us';
+        return us && isNum(w[kUs]) ? w[kUs] : w[k];
+    }
+
     /** The shift point now ({ rpm, cold }) and whether the rpm is at or past it. */
     _shift() {
         const d = this.car.data();
@@ -1861,6 +1919,13 @@ class HudApp {
                 const d = this.car.data();
                 if (d.stage === 'P' || d.stage === 'R' || d.stage === 'N') return d.stage;
                 return isNum(d.gear) && d.gear > 0 ? String(d.gear) : (d.gear === 0 ? 'N' : '-');
+            }
+            case 'gearPrev':         // (Kluster) the gear below / above the one engaged while driving, else nothing
+            case 'gearNext': {
+                const d = this.car.data();
+                if (d.stage === 'P' || d.stage === 'R' || d.stage === 'N' || !isNum(d.gear) || d.gear < 1) return '';
+                const g = d.gear + (tok === 'gearNext' ? 1 : -1);
+                return g >= 1 && g <= 8 ? String(g) : '';
             }
             case 'stage': {          // the selector letter alone: P R N, or D / S / M by the shifter programme
                 const d = this.car.data();
@@ -2405,6 +2470,84 @@ class HudApp {
             c.uniform(ref, 'u_track', rgba(color(t, w.trackColor || 'track')));
             c.uniform(ref, 'u_peak', [-1]);
             c.uniform(ref, 'u_peakC', rgb(color(t, w.peakColor || 'fg')));
+        } else if (w.type === 'gauge') {
+            // (Kluster) a round dial: the fixed parts once; u_value from the update. A band [from, to, role, inner, outer]
+            // runs over that share of the sweep; "redline": true adds a red band from the "redline" setting to the end
+            // (an rpm dial, min..max in rpm)
+            const ctr = w.center || [w.w / 2, w.h / 2], R = w.r || Math.min(w.w, w.h) / 2 - 6;
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_geo', [ctr[0], ctr[1], R, w.style === 'sector' ? 1 : 0]);
+            c.uniform(ref, 'u_ang', [(isNum(w.start) ? w.start : 225) * Math.PI / 180, (isNum(w.sweep) ? w.sweep : 270) * Math.PI / 180,
+                w.majors || 5, w.minors || 1]);
+            const bands = (w.bands || []).slice(0, 3).map((b) => b.slice());
+            if (w.redline && bands.length < 3) {
+                const f = (this.setting('redline') - w.min) / (w.max - w.min);
+                bands.push([Math.min(1, Math.max(0, f)), 1, 'hot', 0.84, 0.97]);
+            }
+            const bu = [], bc = [];
+            for (let i = 0; i < 3; i++) {
+                const b = bands[i];
+                bu.push(b ? b[0] : 0, b ? b[1] : 0, b ? (isNum(b[3]) ? b[3] : 0.9) : 0, b ? (isNum(b[4]) ? b[4] : 0.97) : 0);
+                bc.push.apply(bc, rgb(color(t, b ? b[2] : 'fg')));
+            }
+            c.uniform(ref, 'u_band', bu, { type: 'vec4' });
+            c.uniform(ref, 'u_bandC', bc, { type: 'vec3' });
+            c.uniform(ref, 'u_face', w.face ? rgba(color(t, w.face)) : [0, 0, 0, 0]);
+            c.uniform(ref, 'u_ring', w.ring ? rgba(color(t, w.ring)) : [0, 0, 0, 0]);
+            c.uniform(ref, 'u_line', rgb(color(t, w.line || 'fg')));
+            c.uniform(ref, 'u_fill', rgba(color(t, w.fill || 'well')));
+            c.uniform(ref, 'u_needle', rgb(color(t, w.needle || 'fg')));
+            c.uniform(ref, 'u_value', [0]);
+        } else if (w.type === 'horizon') {
+            // (Kluster) the attitude from the g-forces (the car sends no pitch or roll): u_att from the update
+            const st = { glass: 0, round: 1, hud: 2 }[w.style || 'glass'];
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_att', [0, 0, w.ppd || 6, st]);
+            c.uniform(ref, 'u_geo', [isNum(w.radius) ? w.radius : 16, w.lineW || 2, w.symScale || 1, 0]);
+            c.uniform(ref, 'u_sky', rgb(color(t, w.sky || 'sky')));
+            c.uniform(ref, 'u_ground', rgb(color(t, w.ground || 'ground')));
+            c.uniform(ref, 'u_line', rgb(color(t, w.line || 'fg')));
+            c.uniform(ref, 'u_sym', rgb(color(t, w.sym || 'accent')));
+            x.att = [0, 0];
+        } else if (w.type === 'tape') {
+            // (Kluster) a moving tape: its numbers come from a glyph atlas of "font" (the digits 0-9, adjacent in the atlas)
+            const a = this._atlas(w.font || 'scale', x.ci);
+            const d0 = a.chars.indexOf('0');
+            if (d0 < 0 || a.chars.indexOf('9') - d0 !== 9) this.log.warn('widget "' + w.id + '": font "' + (w.font || 'scale') + '" lacks the digits 0-9');
+            const gh = w.glyphH || a.cellH;
+            const hud = w.style === 'hud';
+            c.bind(ref, 'u_font', a.ref);
+            c.uniform(ref, 'u_grid', [a.cols, a.rows]);
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_opt', [w.orient === 'h' ? 1 : 0, w.side === -1 ? -1 : 1, w.step || 0, hud ? 1 : 0]);
+            c.uniform(ref, 'u_lab', [gh, gh * a.cellW / a.cellH, isNum(w.numOff) ? w.numOff : 30, Math.max(0, d0)]);
+            c.uniform(ref, 'u_box', [w.box ? w.box[0] : 0, w.box ? w.box[1] : 0, w.div || 1, 0]);
+            c.uniform(ref, 'u_bg', hud ? [0, 0, 0, 0] : rgba(color(t, w.bg || 'tape')));
+            c.uniform(ref, 'u_fg', rgb(color(t, w.color || 'fg')));
+            c.uniform(ref, 'u_bug', rgb(color(t, w.bugColor || 'accent')));
+            c.uniform(ref, 'u_red', rgb(t.hot));
+        } else if (w.type === 'slip') {
+            // (Kluster) the turn coordinator's ball: u_ball from the update
+            const ctr = w.center || [w.w / 2, 0];
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_geo', [ctr[0], ctr[1], w.r || w.h * 0.8, (w.half || 30) * Math.PI / 180]);
+            c.uniform(ref, 'u_tube', rgba(color(t, w.tube || 'track')));
+            c.uniform(ref, 'u_ballC', rgb(color(t, w.ball || 'fg')));
+            c.uniform(ref, 'u_line', rgb(color(t, w.line || 'fg')));
+            c.uniform(ref, 'u_ball', [0]);
+        } else if (w.type === 'annun') {
+            // (Kluster) annunciator lights: "lights" [{ x, y, w, h (target px), when (a _cond), tone amber | red }]
+            const L = w.lights.slice(0, 6), bx = [];
+            for (let i = 0; i < 6; i++) { const b = L[i]; bx.push(b ? b.x - w.x : 0, b ? b.y - w.y : 0, b ? b.w : 0, b ? b.h : 0); }
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_box', bx, { type: 'vec4' });
+            c.uniform(ref, 'u_st', [0, 0, 0, 0, 0, 0, 0, 0], { type: 'vec4' });
+            c.uniform(ref, 'u_off', rgba(color(t, w.off || 'well')));
+            c.uniform(ref, 'u_frame', rgb(color(t, w.frame || 'line')));
+            c.uniform(ref, 'u_amber', rgb(color(t, w.amber || 'amber')));
+            c.uniform(ref, 'u_red', rgb(t.hot));
+            c.uniform(ref, 'u_geo', [isNum(w.radius) ? w.radius : 6, isNum(w.border) ? w.border : 2]);
+            x.lights = L;
         } else if (w.type === 'arc') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
             c.uniform(ref, 'u_peak', [-1]);
@@ -2694,6 +2837,8 @@ class HudApp {
                 if (w.coldWhen && sp[w.coldWhen]) role = VERDICT.COLD;
                 if (w.hotWhen && sp[w.hotWhen]) role = 'hot';
             }
+            // (Kluster) "litWhen": a condition (_cond) that turns the text "litColor" (ink) while it holds: an annunciator's label
+            if (w.litWhen && this._cond(w.litWhen)) role = w.litColor || 'ink';
             role = smartTemps.role(this, w, role);       // temperature bands (cold, warming, hot), outside ice
             // over its warning limit: the value flashes in the shift red
             // ("warnFlash": false: not on a tile that turns red itself, the Dyno theme's)
@@ -2813,6 +2958,55 @@ class HudApp {
             x.last = key;
             x.c.uniform(x.ref, 'u_value', [q]);
             x.c.uniform(x.ref, 'u_flash', [this.flash ? 1 : 0]);
+        } else if (w.type === 'gauge') {
+            // (Kluster) the reading in the display unit ("unit"), as a share of min..max (minUs / maxUs in US units)
+            const v = this._disp(this._raw(w.signal), w.unit), mn = this._lim(w, 'min'), mx = this._lim(w, 'max');
+            const q = isNum(v) && mx !== mn ? Math.round(Math.min(1, Math.max(0, (v - mn) / (mx - mn))) * 400) / 400 : 0;
+            if (!force && q === x.last) return;
+            x.last = q;
+            x.c.uniform(x.ref, 'u_value', [q]);
+        } else if (w.type === 'horizon') {
+            // (Kluster) the car has no pitch or roll signal, so the g-forces stand in, as the G-meter draws them (_gSigns):
+            // accelerating toward the right of the car banks right, speeding up pitches the nose up. "rollK" / "pitchK" are
+            // degrees per g, capped at 45 / 15 degrees; eased so the picture doesn't jitter, sent in quarter-degree steps
+            const S = this._gSigns(w), gx = this._raw('gLat'), gy = this._raw('gLong');
+            const tr = isNum(gx) ? Math.max(-45, Math.min(45, S[0] * gx * (w.rollK || 35))) : 0;
+            const tp = isNum(gy) ? Math.max(-15, Math.min(15, -S[1] * gy * (w.pitchK || 12))) : 0;
+            x.att[0] += (tr - x.att[0]) * 0.35;
+            x.att[1] += (tp - x.att[1]) * 0.35;
+            const qr = Math.round(x.att[0] * 4) / 4, qp = Math.round(x.att[1] * 4) / 4;
+            const key = qr + '|' + qp;
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_att', [qp * (w.ppd || 6), qr * Math.PI / 180, w.ppd || 6, { glass: 0, round: 1, hud: 2 }[w.style || 'glass']]);
+        } else if (w.type === 'tape') {
+            // (Kluster) the scale under the middle: the reading in the display unit; the barber pole from the redline and
+            // the bug at the shift point on an rpm tape ("barber": true, "bug": "shift")
+            const v = this._disp(this._raw(w.signal), w.unit);
+            const res = w.res || 1;
+            const qv = isNum(v) ? Math.round(v / res) * res : this._lim(w, 'min');
+            const barber = w.barber ? this.setting('redline') : 1e9;
+            const bug = w.bug === 'shift' ? this._shift().rpm : -1e9;
+            const key = qv + '|' + barber + '|' + bug;
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_geo', [qv, w.upp, w.minor, w.major]);
+            x.c.uniform(x.ref, 'u_lim', [this._lim(w, 'min'), this._lim(w, 'max'), barber, bug]);
+        } else if (w.type === 'slip') {
+            // (Kluster) the ball swings out of the turn: against the lateral g as the G-meter draws it, full at "max" g (0.6)
+            const S = this._gSigns(w), gx = this._raw('gLat');
+            const q = isNum(gx) ? Math.round(Math.max(-1, Math.min(1, -S[0] * gx / (w.max || 0.6))) * 100) / 100 : 0;
+            if (!force && q === x.last) return;
+            x.last = q;
+            x.c.uniform(x.ref, 'u_ball', [q]);
+        } else if (w.type === 'annun') {
+            // (Kluster) each light: 0 off, 1 amber, 2 red, by its condition
+            const st = [];
+            for (let i = 0; i < 8; i++) { const b = x.lights[i]; st.push(b && this._cond(b.when) ? (b.tone === 'red' ? 2 : 1) : 0); }
+            const key = st.join('');
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_st', st, { type: 'vec4' });
         } else if (w.type === 'arc' || w.type === 'meter') {
             // a meter with a "slot" (Dyno) shows the bar of whatever sensor that readout slot shows (TILE_BAR)
             let sig = w.signal, mn = w.min, mx = w.max, ab = false;

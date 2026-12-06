@@ -1757,4 +1757,372 @@ void main() {
 }
 `;
 
-module.exports = { shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES, ribbon: RIBBON, deco: DECO, mview: MVIEW, vdash: VDASH };
+// ---- Kluster (kittu5523): the cockpit instruments of the Glass, Six Pack and Fighter themes. Each is one small layer
+// per instrument (no whole-panel shader: Dyno's whole-panel layer dropped the cluster), constant loop bounds, arrays
+// indexed by the loop counter only, at most one texture read (the tape's numbers).
+
+const GAUGE = `// A round dial for a cluster-render "effect" layer (GLSL ES 1.00): an optional face (u_face) and bezel (u_ring),
+// ticks along the sweep (u_ang.z major intervals, u_ang.w minor ones in each), up to 3 coloured bands, and the value
+// u_value (0..1 of the sweep) as a needle (style 0) or as a filled sector with a needle line on its edge and an outline
+// arc (style 1). Angles in radians, clockwise from 12 o'clock. Positions in layer px, y down. v_uv (0,0) top-left.
+//   u_geo   centre x, y, radius R, style
+//   u_ang   start, sweep, major intervals, minor intervals per major
+//   u_band[i]  from, to (0..1 of the sweep), inner and outer radius as a fraction of R (outer 0: no band)
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_geo;
+uniform vec4 u_ang;
+uniform float u_value;
+uniform vec4 u_band[3];
+uniform vec3 u_bandC[3];
+uniform vec4 u_face;
+uniform vec4 u_ring;
+uniform vec3 u_line;
+uniform vec4 u_fill;
+uniform vec3 u_needle;
+
+const float TAU = 6.2831853;
+
+vec4 over(vec4 top, vec4 under) {
+    float a = top.a + under.a * (1.0 - top.a);
+    if (a <= 0.0) return vec4(0.0);
+    return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / a, a);
+}
+
+void main() {
+    vec2 p = v_uv * u_size - u_geo.xy;
+    float d = length(p);
+    float R = u_geo.z;
+    if (d > R + 5.0) { gl_FragColor = vec4(0.0); return; }
+    bool sector = u_geo.w > 0.5;
+    vec4 col = vec4(u_face.rgb, u_face.a * clamp(R - d + 0.5, 0.0, 1.0));
+    col = over(vec4(u_ring.rgb, u_ring.a * clamp(2.5 - abs(d - R - 1.0), 0.0, 1.0)), col);
+    float a = atan(p.x, -p.y);
+    float rel = mod(a - u_ang.x + 2.0 * TAU, TAU);
+    bool inSweep = rel <= u_ang.y + 0.5 / max(d, 1.0);
+    float f = rel / u_ang.y;
+    if (inSweep) {
+        if (sector && f <= u_value && d < R - 1.0) col = over(vec4(u_fill.rgb, u_fill.a * clamp(R - 1.0 - d, 0.0, 1.0)), col);
+        for (int i = 0; i < 3; i++) {
+            vec4 b = u_band[i];
+            if (b.w > 0.0 && f >= b.x && f <= b.y) {
+                float k = clamp(d - R * b.z + 0.5, 0.0, 1.0) * clamp(R * b.w - d + 0.5, 0.0, 1.0);
+                col = over(vec4(u_bandC[i], k), col);
+            }
+        }
+        float px = u_ang.y * d;                                     // px along the arc per unit of f
+        float maj = abs(fract(f * u_ang.z + 0.5) - 0.5) / u_ang.z * px;
+        float nmin = u_ang.z * u_ang.w;
+        float mn = abs(fract(f * nmin + 0.5) - 0.5) / nmin * px;
+        float tk = 0.0;
+        if (d > R * 0.8 && d < R * 0.97) tk = clamp(2.0 - maj, 0.0, 1.0);
+        if (u_ang.w > 1.5 && d > R * 0.88 && d < R * 0.97) tk = max(tk, clamp(1.3 - mn, 0.0, 1.0) * 0.85);
+        if (sector) tk = max(tk, clamp(1.8 - abs(d - R + 1.0), 0.0, 1.0));     // the outline arc
+        col = over(vec4(u_line, tk), col);
+    }
+    // the needle: from just behind the hub to near the rim (style 0, tapered), or a line to the rim (style 1)
+    float na = u_ang.x + clamp(u_value, 0.0, 1.0) * u_ang.y;
+    vec2 dir = vec2(sin(na), -cos(na));
+    float t = dot(p, dir);
+    float side = abs(p.x * dir.y - p.y * dir.x);
+    float len = sector ? R - 1.0 : R * 0.86;
+    float tail = sector ? 0.0 : R * 0.16;
+    float wid = sector ? 2.0 : mix(4.5, 1.6, clamp(t / len, 0.0, 1.0));
+    float nd = t > -tail && t < len ? clamp(wid - side + 0.5, 0.0, 1.0) : 0.0;
+    col = over(vec4(u_needle, nd), col);
+    if (!sector) {
+        float hub = clamp(R * 0.07 - d + 0.5, 0.0, 1.0);
+        col = over(vec4(u_needle, hub), col);
+        col = over(vec4(u_face.rgb, clamp(R * 0.035 - d + 0.5, 0.0, 1.0)), col);
+    }
+    gl_FragColor = col;
+}
+`;
+
+const HORIZON = `// An attitude indicator for a cluster-render "effect" layer (GLSL ES 1.00), driven by the g-forces (the car has no
+// pitch or roll signal): sky over ground split by the horizon, a pitch ladder every 5 degrees, a bank scale with a
+// pointer, and the aircraft symbol. Styles: 0 glass (rounded rectangle), 1 round (a circle), 2 HUD (lines only, the
+// ladder's lower half dashed, the bank scale along the bottom, a flight-path marker).
+//   u_att   pitch in px (+ nose up: the horizon drops), roll (radians, + right bank: the horizon's right side rises),
+//           px per degree, style
+//   u_geo   corner radius (glass), line width, symbol scale, 0
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_att;
+uniform vec4 u_geo;
+uniform vec3 u_sky;
+uniform vec3 u_ground;
+uniform vec3 u_line;
+uniform vec3 u_sym;
+
+const float PI = 3.14159265359;
+
+vec4 over(vec4 top, vec4 under) {
+    float a = top.a + under.a * (1.0 - top.a);
+    if (a <= 0.0) return vec4(0.0);
+    return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / a, a);
+}
+float seg(vec2 p, vec2 a, vec2 b, float w) {
+    vec2 ab = b - a;
+    float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+    return clamp(w - length(p - a - ab * h) + 0.5, 0.0, 1.0);
+}
+
+void main() {
+    vec2 half_ = u_size * 0.5;
+    vec2 p = v_uv * u_size - half_;
+    p.y = -p.y;                                             // y up from the centre
+    float st = u_att.w, ppd = u_att.z, lw = u_geo.y;
+    float mask = 1.0;
+    if (st < 0.5) {
+        vec2 q = abs(p) - half_ + u_geo.x;
+        mask = clamp(u_geo.x - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) + 0.5, 0.0, 1.0);
+    } else if (st < 1.5) mask = clamp(min(half_.x, half_.y) - 2.0 - length(p) + 0.5, 0.0, 1.0);
+    if (mask <= 0.0) { gl_FragColor = vec4(0.0); return; }
+    float ca = cos(u_att.y), sa = sin(u_att.y);
+    float u = p.x * ca + p.y * sa;                          // along the horizon
+    float v = -p.x * sa + p.y * ca + u_att.x;               // above it
+    bool hud = st > 1.5;
+    vec4 col = hud ? vec4(0.0) : vec4(mix(u_ground, u_sky, clamp(v + 0.5, 0.0, 1.0)), 1.0);
+    // the horizon line (a gap round the middle on the HUD)
+    float hl = clamp(lw - abs(v) + 0.5, 0.0, 1.0);
+    if (hud && abs(u) < 70.0) hl = 0.0;
+    col = over(vec4(u_line, hl), col);
+    // the pitch ladder: 5 degree steps, the 10s longer; on the HUD two halves with a gap, the lower ones dashed
+    for (int i = -4; i <= 4; i++) {
+        if (i == 0) continue;
+        float fi = float(i);
+        float dv = v - fi * 5.0 * ppd;
+        if (abs(dv) > lw + 2.0) continue;
+        bool ten = mod(fi, 2.0) == 0.0;
+        float hw = hud ? (ten ? 120.0 : 100.0) : (ten ? half_.x * 0.22 : half_.x * 0.1);
+        float k = clamp(lw - abs(dv) + 0.5, 0.0, 1.0) * clamp(hw - abs(u) + 0.5, 0.0, 1.0);
+        if (hud) {
+            k *= clamp(abs(u) - 40.0, 0.0, 1.0);
+            if (i < 0 && mod(abs(u), 22.0) > 13.0) k = 0.0;
+        }
+        col = over(vec4(u_line, k), col);
+    }
+    // the bank scale: ticks at 10, 20, 30, 45 and 60 degrees either side, fixed; the pointer turns with the roll
+    float rb = min(half_.x, half_.y) * 0.82;
+    vec2 bp = hud ? vec2(p.x, -p.y) : p;                    // the HUD's scale hangs below the centre
+    float r = length(bp);
+    float ang = atan(bp.x, bp.y) * 180.0 / PI;              // degrees from straight up, + to the right
+    float bk = 0.0;
+    if (abs(ang) <= 61.0) {
+        bk = clamp(lw - abs(r - rb) + 0.5, 0.0, 1.0);
+        float m = abs(ang);
+        float near = min(min(abs(m - 10.0), abs(m - 20.0)), min(abs(m - 30.0), min(abs(m - 45.0), abs(m - 60.0))));
+        float tl = (abs(m - 30.0) < 1.0 || abs(m - 60.0) < 1.0) ? 22.0 : 13.0;
+        if (r > rb && r < rb + tl) bk = max(bk, clamp(lw - near * PI / 180.0 * r + 0.5, 0.0, 1.0));
+    }
+    col = over(vec4(u_line, bk), col);
+    // the pointer: a triangle just inside the scale at the roll angle
+    float pa = -u_att.y;
+    vec2 pd = vec2(sin(pa), cos(pa));
+    vec2 tp = vec2(dot(bp, vec2(pd.y, -pd.x)), dot(bp, pd));
+    float tri = (tp.y < rb - 2.0 && tp.y > rb - 20.0 && abs(tp.x) < (rb - 2.0 - tp.y) * 0.5) ? 1.0 : 0.0;
+    col = over(vec4(hud ? u_line : u_sym, tri), col);
+    // the aircraft symbol
+    float s = u_geo.z, sy = 0.0;
+    if (st < 0.5) {
+        sy = max(seg(p, vec2(-150.0, 0.0) * s, vec2(-58.0, 0.0) * s, 4.0), seg(p, vec2(-58.0, 0.0) * s, vec2(-58.0, -18.0) * s, 4.0));
+        sy = max(sy, max(seg(p, vec2(150.0, 0.0) * s, vec2(58.0, 0.0) * s, 4.0), seg(p, vec2(58.0, 0.0) * s, vec2(58.0, -18.0) * s, 4.0)));
+        vec2 b = abs(p) - vec2(7.0) * s;
+        sy = max(sy, clamp(2.5 - abs(max(b.x, b.y)), 0.0, 1.0));
+    } else if (st < 1.5) {
+        sy = max(seg(p, vec2(-72.0, 0.0) * s, vec2(-26.0, 0.0) * s, 3.0), seg(p, vec2(72.0, 0.0) * s, vec2(26.0, 0.0) * s, 3.0));
+        sy = max(sy, max(seg(p, vec2(-26.0, 0.0) * s, vec2(0.0, -14.0) * s, 3.0), seg(p, vec2(26.0, 0.0) * s, vec2(0.0, -14.0) * s, 3.0)));
+        sy = max(sy, clamp(5.0 * s - length(p) + 0.5, 0.0, 1.0));
+    } else {
+        sy = clamp(lw - abs(length(p) - 13.0 * s) + 0.5, 0.0, 1.0);
+        sy = max(sy, max(seg(p, vec2(-13.0, 0.0) * s, vec2(-34.0, 0.0) * s, lw), seg(p, vec2(13.0, 0.0) * s, vec2(34.0, 0.0) * s, lw)));
+        sy = max(sy, seg(p, vec2(0.0, 13.0) * s, vec2(0.0, 26.0) * s, lw));
+    }
+    col = over(vec4(u_sym, sy), col);
+    gl_FragColor = vec4(col.rgb, col.a * mask);
+}
+`;
+
+const TAPE = `// A moving tape for a cluster-render "effect" layer (GLSL ES 1.00): the scale scrolls past a fixed middle with the value,
+// minor and major ticks, numbers drawn from the R8 glyph atlas bound to u_font (one texture read), a readout box in the
+// middle (the value itself is a text widget on top), the redline's barber pole and a shift bug. Vertical (the value
+// grows upward) or horizontal (it grows to the right). The ticks sit on one edge: side +1 the right (vertical) or bottom
+// (horizontal) edge, side -1 the left or top edge; the numbers sit beyond the ticks.
+//   u_geo   value, value units per px, minor step, major step
+//   u_opt   horizontal (0 / 1), side (+1 / -1), number step (0: none), style (0 glass: a filled tape, 1 HUD: lines only)
+//   u_lab   glyph height px, glyph width px, number offset from the tick edge px, the atlas code of "0"
+//   u_lim   scale min, max, barber pole from (past max: none), shift bug (under min: none)
+//   u_box   readout box width, height px (0: none), number divisor, 0
+precision highp float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_geo;
+uniform vec4 u_opt;
+uniform vec4 u_lab;
+uniform vec4 u_lim;
+uniform vec4 u_box;
+uniform sampler2D u_font;
+uniform vec2 u_grid;
+uniform vec4 u_bg;
+uniform vec3 u_fg;
+uniform vec3 u_bug;
+uniform vec3 u_red;
+
+vec4 over(vec4 top, vec4 under) {
+    float a = top.a + under.a * (1.0 - top.a);
+    if (a <= 0.0) return vec4(0.0);
+    return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / a, a);
+}
+
+void main() {
+    vec2 px = v_uv * u_size;
+    bool hz = u_opt.x > 0.5;
+    float side = u_opt.y;
+    float len = hz ? u_size.x : u_size.y, wid = hz ? u_size.y : u_size.x;
+    float s = hz ? px.x - len * 0.5 : len * 0.5 - px.y;          // px from the middle, + toward bigger values
+    float e = hz ? (side > 0.0 ? u_size.y - px.y : px.y) : (side > 0.0 ? u_size.x - px.x : px.x);   // px from the tick edge
+    float upp = u_geo.y;
+    float val = u_geo.x + s * upp;
+    bool hudS = u_opt.w > 0.5;
+    vec4 col = hudS ? vec4(0.0) : u_bg;
+    bool inScale = val >= u_lim.x - upp && val <= u_lim.y + upp;
+    // barber pole: red and white stripes along the tick edge from u_lim.z up
+    if (!hudS && inScale && val >= u_lim.z && e < 12.0) {
+        float stripe = mod(s + e, 18.0) < 9.0 ? 1.0 : 0.0;
+        col = vec4(mix(vec3(1.0), u_red, stripe), 1.0);
+    }
+    if (inScale) {
+        float mnd = abs(val - floor(val / u_geo.z + 0.5) * u_geo.z) / upp;
+        float mjd = abs(val - floor(val / u_geo.w + 0.5) * u_geo.w) / upp;
+        float tk = e < 13.0 ? clamp(1.2 - mnd, 0.0, 1.0) : 0.0;
+        if (e < 24.0) tk = max(tk, clamp(1.6 - mjd, 0.0, 1.0));
+        col = over(vec4(u_fg, tk), col);
+    }
+    // the numbers
+    float step = u_opt.z;
+    if (step > 0.0) {
+        float L = floor(val / step + 0.5) * step;
+        float N = floor(L / u_box.z + 0.5);
+        float n = N >= 10000.0 ? 5.0 : N >= 1000.0 ? 4.0 : N >= 100.0 ? 3.0 : N >= 10.0 ? 2.0 : 1.0;
+        float gh = u_lab.x, gw = u_lab.y, off = u_lab.z;
+        float sL = (L - u_geo.x) / upp;                               // the number's centre, px from the middle
+        float ext = hz ? n * gw * 0.5 : gh * 0.5;                     // its half extent along the tape
+        // no number cut off: none running past the tape's ends, none under the readout box
+        bool shown = abs(sL) + ext <= len * 0.5 && !(u_box.x > 0.0 && abs(sL) < (hz ? u_box.x : u_box.y) * 0.5 + ext + 2.0);
+        if (shown && L >= u_lim.x && L <= u_lim.y && L >= 0.0) {
+            float ds = s - sL;                                        // px from the number's centre along the tape
+            float k = -1.0, fx = 0.0, fy = 0.0;
+            if (hz) {
+                float tx = ds + n * gw * 0.5;
+                float j = floor(tx / gw);
+                if (tx >= 0.0 && j < n && e >= off && e < off + gh) { k = n - 1.0 - j; fx = fract(tx / gw); fy = 1.0 - (e - off) / gh; }
+            } else if (abs(ds) < gh * 0.5 && e >= off) {
+                float t = e - off;
+                if (side > 0.0) { float j = floor(t / gw); if (j < n) { k = j; fx = 1.0 - fract(t / gw); } }
+                else { float j = floor(t / gw); if (j < n) { k = n - 1.0 - j; fx = fract(t / gw); } }
+                fy = 0.5 - ds / gh;
+            }
+            if (k >= 0.0) {
+                float pw = k < 0.5 ? 1.0 : k < 1.5 ? 10.0 : k < 2.5 ? 100.0 : k < 3.5 ? 1000.0 : 10000.0;
+                float dg = mod(floor((N + 0.5) / pw), 10.0);
+                float code = u_lab.w + dg;
+                float cc = mod(code, u_grid.x), cr = floor(code / u_grid.x);
+                float ink = texture2D(u_font, vec2((cc + fx) / u_grid.x, (cr + fy) / u_grid.y)).r;
+                col = over(vec4(u_fg, ink), col);
+            }
+        }
+    }
+    // the shift bug: a block on the tick edge (glass) or a triangle beyond the ticks (HUD)
+    if (u_lim.w >= u_lim.x) {
+        float sb = (u_lim.w - u_geo.x) / upp;
+        float db = abs(s - sb);
+        float bug = hudS ? ((e > 26.0 && e < 40.0 && db < (e - 26.0) * 0.6) ? 1.0 : 0.0) : ((db < 6.0 && e < 12.0) ? 1.0 : 0.0);
+        col = over(vec4(u_bug, bug), col);
+    }
+    // the readout box in the middle, framed; the value is a text widget on top
+    if (u_box.x > 0.0) {
+        float bx = abs(hz ? s : wid * 0.5 - e) - u_box.x * 0.5;
+        float by = abs(hz ? wid * 0.5 - e : s) - u_box.y * 0.5;
+        float dbox = max(bx, by);
+        if (dbox < 0.0) col = hudS ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);
+        col = over(vec4(u_fg, clamp(1.6 - abs(dbox + 1.0), 0.0, 1.0)), col);
+    }
+    gl_FragColor = col;
+}
+`;
+
+const SLIP = `// A turn coordinator's inclinometer for a cluster-render "effect" layer (GLSL ES 1.00): a curved glass tube, two
+// centre marks, and a ball that swings out of the turn with the lateral g (u_ball -1..1 of the tube's half length).
+//   u_geo   arc centre x, y (layer px, y down; the tube hangs below it), radius px, half angle (radians)
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_geo;
+uniform float u_ball;
+uniform vec4 u_tube;
+uniform vec3 u_ballC;
+uniform vec3 u_line;
+
+vec4 over(vec4 top, vec4 under) {
+    float a = top.a + under.a * (1.0 - top.a);
+    if (a <= 0.0) return vec4(0.0);
+    return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / a, a);
+}
+
+void main() {
+    vec2 p = v_uv * u_size - u_geo.xy;
+    float d = length(p);
+    float a = atan(p.x, p.y);                       // 0 straight down, + to the right
+    float R = u_geo.z, hw = 16.0;
+    vec4 col = vec4(0.0);
+    if (abs(a) < u_geo.w) col = vec4(u_tube.rgb, u_tube.a * clamp(hw - abs(d - R) + 0.5, 0.0, 1.0));
+    // the two marks either side of the middle
+    float mx = abs(abs(p.x) - 14.0);
+    if (abs(d - R) < hw + 6.0) col = over(vec4(u_line, clamp(1.8 - mx, 0.0, 1.0)), col);
+    // the ball
+    float ba = clamp(u_ball, -1.0, 1.0) * (u_geo.w - hw / R);
+    vec2 bc = vec2(sin(ba), cos(ba)) * R;
+    col = over(vec4(u_ballC, clamp(hw - 3.0 - length(p - bc) + 0.5, 0.0, 1.0)), col);
+    gl_FragColor = col;
+}
+`;
+
+const ANNUN = `// Annunciator lights for a cluster-render "effect" layer (GLSL ES 1.00): up to 6 rounded boxes (u_box, layer px; w 0 =
+// none), each off (u_off fill), amber (1) or red (2) by u_st (6 states, 4 to a vec4), all framed in u_frame. The
+// labels are text widgets on top ("litWhen").
+//   u_geo   corner radius, frame width
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_box[6];
+uniform vec4 u_st[2];
+uniform vec4 u_off;
+uniform vec3 u_frame;
+uniform vec3 u_amber;
+uniform vec3 u_red;
+uniform vec2 u_geo;
+
+void main() {
+    vec2 p = v_uv * u_size;
+    vec4 col = vec4(0.0);
+    for (int i = 0; i < 6; i++) {
+        vec4 b = u_box[i];
+        if (b.z <= 0.0) continue;
+        vec2 c = b.xy + b.zw * 0.5;
+        vec2 q = abs(p - c) - b.zw * 0.5 + u_geo.x;
+        float dd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_geo.x;
+        if (dd > 1.0) continue;
+        float st = i < 4 ? (i == 0 ? u_st[0].x : i == 1 ? u_st[0].y : i == 2 ? u_st[0].z : u_st[0].w) : (i == 4 ? u_st[1].x : u_st[1].y);
+        vec4 fill = st > 1.5 ? vec4(u_red, 1.0) : st > 0.5 ? vec4(u_amber, 1.0) : u_off;
+        float inA = clamp(0.5 - dd, 0.0, 1.0);
+        float fr = clamp(u_geo.y - abs(dd + u_geo.y * 0.5) + 0.5, 0.0, 1.0);
+        col = vec4(mix(fill.rgb, u_frame, fr), max(fill.a * inA, fr));
+    }
+    gl_FragColor = col;
+}
+`;
+
+module.exports = { gauge: GAUGE, horizon: HORIZON, tape: TAPE, slip: SLIP, annun: ANNUN, shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES, ribbon: RIBBON, deco: DECO, mview: MVIEW, vdash: VDASH };

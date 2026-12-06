@@ -106,6 +106,46 @@ const THEMES = {
         bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [0, 140, 170, 255], head: [0, 229, 255, 255],
         ink: [12, 12, 14, 255], accent: [255, 0, 170, 255], well: [0, 0, 0, 255],
     },
+    // Glass Cockpit (layout glass.json, kittu5523, Traycer board D): an airliner PFD: tapes, a blue / brown horizon, magenta
+    // bug, yellow aircraft symbol. Extra roles: sky, ground, tape (the tapes' backing), amber (a lit caution), magenta,
+    // green, yellow, cyan (units), gfill (the engine dials' filled sector).
+    glass: {
+        name: 'Glass Cockpit',
+        fg: [240, 242, 246, 255], dim: [150, 158, 172, 255], track: [60, 66, 78, 255], arc: [240, 242, 246, 255],
+        glow: 0, stripe: false,
+        bar: { low: [240, 242, 246], mid: [240, 242, 246], high: [255, 42, 42], midAt: 'shift' },
+        rev: { from: [240, 242, 246], to: [240, 242, 246] },
+        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [90, 96, 110, 255], head: [240, 242, 246, 255],
+        ink: [12, 12, 14, 255], accent: [255, 64, 200, 255], well: [26, 28, 34, 255],
+        sky: [46, 116, 200, 255], ground: [122, 78, 34, 255], tape: [40, 44, 52, 255], amber: [255, 176, 40, 255],
+        magenta: [255, 64, 200, 255], green: [70, 220, 110, 255], yellow: [255, 204, 0, 255], cyan: [70, 200, 255, 255],
+        gfill: [80, 88, 104, 255],
+    },
+    // Six Pack (layout sixpack.json, kittu5523, Traycer board E): round analog instruments in screwed panels. Extra roles:
+    // sky, ground, face (the dial faces), amber, green, yellow, orange (the attitude symbol).
+    sixpack: {
+        name: 'Six Pack',
+        fg: [240, 242, 246, 255], dim: [150, 156, 168, 255], track: [70, 74, 84, 255], arc: [240, 242, 246, 255],
+        glow: 0, stripe: false,
+        bar: { low: [240, 242, 246], mid: [240, 242, 246], high: [255, 42, 42], midAt: 'shift' },
+        rev: { from: [240, 242, 246], to: [240, 242, 246] },
+        bg: [0, 0, 0, 255], panel: [30, 32, 37, 255], line: [64, 68, 78, 255], head: [240, 242, 246, 255],
+        ink: [12, 12, 14, 255], accent: [255, 140, 0, 255], well: [22, 24, 28, 255],
+        sky: [46, 116, 200, 255], ground: [116, 74, 34, 255], face: [6, 6, 8, 255], amber: [255, 176, 40, 255],
+        green: [40, 190, 80, 255], yellow: [240, 190, 40, 255], orange: [255, 140, 0, 255], tape: [40, 44, 52, 255],
+    },
+    // Fighter HUD (layout fighter.json, kittu5523, Traycer board F): green lines on black, a head-up display. Every role
+    // is a shade of the same green; amber is the lit SHIFT box.
+    fighter: {
+        name: 'Fighter HUD',
+        fg: [70, 255, 150, 255], dim: [34, 150, 88, 255], track: [20, 70, 44, 255], arc: [70, 255, 150, 255],
+        glow: 0, stripe: false,
+        bar: { low: [70, 255, 150], mid: [70, 255, 150], high: [255, 42, 42], midAt: 'shift' },
+        rev: { from: [70, 255, 150], to: [70, 255, 150] },
+        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [70, 255, 150, 255], head: [70, 255, 150, 255],
+        ink: [0, 0, 0, 255], accent: [70, 255, 150, 255], well: [0, 0, 0, 0],
+        sky: [0, 0, 0, 255], ground: [0, 0, 0, 255], tape: [0, 0, 0, 0], amber: [70, 255, 150, 255],
+    },
     // Track (layout track.json): the race-dash frame of GT3 with amber headers, tyres and temps round a big gear.
     track: {
         name: 'Track',

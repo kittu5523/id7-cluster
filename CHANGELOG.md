@@ -1,5 +1,15 @@
 # Changelog
 
+## Kluster 0.4.0
+
+- Three cockpit themes, from the Traycer boards D, E and F (layouts written by `tools/gen_kluster.js`):
+  - **Glass Cockpit**: an airliner PFD: speed and rpm tapes (barber pole from the redline, magenta bug at the shift point) round a blue / brown horizon, a range tape, boost / oil / coolant dials, SHIFT / REV LIM / LOW FUEL / COLD ENG lights, a G-meter, outside temperature.
+  - **Six Pack**: ten round instruments in panels: oil, coolant, speed, rpm, boost, a horizon, a lateral-g inclinometer, a G-meter, six annunciator lights and the gear with the ones either side.
+  - **Fighter HUD**: green lines: pitch ladder and flight-path marker, speed and rpm scales, a range tape, g / boost / oil / coolant / gear / mode / outside temperature, SHIFT.
+- The car has no heading, pitch or roll signal: the boards' heading tapes became a range tape and the compass a G-meter; the horizons move with the g-forces. DSC / LAUNCH (no signal) became LOW FUEL / COLD ENG.
+- Engine: new widgets `gauge`, `horizon`, `tape`, `slip`, `annun` (shared/shaders.js, shared/hud.js header), text `litWhen`, tokens `{{gearPrev}}` / `{{gearNext}}`, virtual settings `usSpeed` / `usTemp` / `usPressure` for dials that print numbers in both unit systems.
+- Checked on the bench (Windows, real GPU) with live demo data and with fixed values through the car's own signal paths (128 km/h, 7150 rpm, oil 136 C, coolant 118 C, 1.2 bar, 6 L fuel, 31 C outside, 0.45 g right turn under braking): every readout and light showed. Every new shader compiles (WebGL, GLSL ES 1.00) and is far under the known crash marks (`node tools/shader_budget.js --all`). Not yet on a car.
+
 ## Kluster 0.3.0
 
 - Renamed the app to **Kluster** (id `kluster`).
