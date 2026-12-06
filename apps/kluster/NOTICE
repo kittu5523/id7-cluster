@@ -1,7 +1,7 @@
-Kittu Cluster - third-party notices
-====================================
+Kluster - third-party notices
+=============================
 
-Kittu Cluster is based on bimmer-lab's Cluster Themes 0.19.11 (https://github.com/bimmer-lab/apps).
+Kluster is based on bimmer-lab's Cluster Themes 0.19.11 (https://github.com/bimmer-lab/apps).
 The app's own code is MIT, Copyright (c) 2026 bimmer-lab and Copyright (c) 2026 kittu5523
 (LICENSE in the repository).
 Besides its own code, the app ships with:

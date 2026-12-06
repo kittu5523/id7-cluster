@@ -25,7 +25,7 @@ mgu-repo.json     tells the Store how to build the apps
 
 ```sh
 node bench/server.js                   # HUD Widgets, then open http://localhost:8078
-node bench/server.js cluster_themes    # Cluster Themes
+node bench/server.js kluster           # Kluster
 ```
 
 The page has buttons for the drive mode (COMFORT, SPORT, SPORT+, ECO PRO), fed in as the car's FES signal. It builds the app with the kit and runs the build in the kit's stub head unit on Node 8.16.2 (the car's version), against a fake cluster-render. The page shows the HUD or the cluster with the app's real pixels and shaders, the center-screen status and settings, and signal sliders. Details in `bench/README.md`.
@@ -53,7 +53,7 @@ To try an edited layout on the car without reinstalling:
 
 ```sh
 ./scripts/deploy.sh root@<car-ip-or-hostname> my-layout.json                    # HUD Widgets
-APP=cluster_themes ./scripts/deploy.sh root@<car-ip-or-hostname> gt3.json        # Cluster Themes
+APP=kluster ./scripts/deploy.sh root@<car-ip-or-hostname> neon.json            # Kluster
 ```
 
 The file lands in the app's `data/layouts/` on the car, overrides the built-in layout of the same name, and the running app reloads it by itself.

@@ -1,10 +1,10 @@
 {
-  "id": "kittu_cluster",
-  "title": "Kittu Cluster",
-  "description": "Kittu's iDrive 7 cluster themes, built on bimmer-lab's Cluster Themes engine (MIT): redraws the instrument cluster with our own themes plus the GT3, M, Sport, Minimal and other bimmer-lab themes",
-  "version": "0.2.0",
+  "id": "kluster",
+  "title": "Kluster",
+  "description": "Kluster: our own iDrive 7 instrument-cluster themes (Neon), drawn with bimmer-lab's Cluster Themes engine (MIT)",
+  "version": "0.3.0",
   "vendor": "custom",
-  "loggingId": "KTC1",
+  "loggingId": "KLS1",
   "autostart": true,
   "iconGlyph": "CLU",
   "shared": [
@@ -102,7 +102,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "Kittu Cluster",
+      "title": "Kluster",
       "buttons": [
         [
           "BTN_SETTINGS",
@@ -116,7 +116,7 @@
       "key": "hudLayout",
       "label": "Theme (when not by drive mode)",
       "type": "choice",
-      "default": "gt3",
+      "default": "neon",
       "options": [
         [
           "off",
@@ -125,66 +125,6 @@
         [
           "neon",
           "Neon"
-        ],
-        [
-          "gt3",
-          "GT3"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
-        ],
-        [
-          "grid",
-          "Calibration grid"
-        ],
-        [
-          "mapcal",
-          "Map calibration"
         ]
       ]
     },
@@ -207,58 +147,6 @@
         [
           "neon",
           "Neon"
-        ],
-        [
-          "gt3",
-          "GT3"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
@@ -266,7 +154,7 @@
       "key": "inSport",
       "label": "In Sport",
       "type": "choice",
-      "default": "gt3",
+      "default": "neon",
       "options": [
         [
           "off",
@@ -275,58 +163,6 @@
         [
           "neon",
           "Neon"
-        ],
-        [
-          "gt3",
-          "GT3"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
@@ -343,58 +179,6 @@
         [
           "neon",
           "Neon"
-        ],
-        [
-          "gt3",
-          "GT3"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
@@ -415,58 +199,6 @@
         [
           "neon",
           "Neon"
-        ],
-        [
-          "gt3",
-          "GT3"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
@@ -487,58 +219,6 @@
         [
           "neon",
           "Neon"
-        ],
-        [
-          "gt3",
-          "GT3"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },

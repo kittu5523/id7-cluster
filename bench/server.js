@@ -64,7 +64,7 @@ const mib = (b) => (b / 1048576).toFixed(1) + ' MiB';
 // Windows (kittu5523): Node can't listen on a socket file there, so use a named pipe
 const SOCK = process.platform === 'win32' ? '\\\\.\\pipe\\hud-bench-' + process.pid : path.join(os.tmpdir(), 'hud-bench-' + process.pid + '.sock');
 const ROOT = path.join(__dirname, '..');
-const APP_ID = process.argv[2] || process.env.BENCH_APP || 'kittu_cluster';
+const APP_ID = process.argv[2] || process.env.BENCH_APP || 'kluster';
 const APP_DIR = path.join(ROOT, 'apps', APP_ID);
 if (!fs.existsSync(path.join(APP_DIR, 'app.json'))) { console.error('no app ' + APP_ID + ' under apps/'); process.exit(2); }
 const DATA_DIR = path.join(__dirname, '.data', APP_ID);   // the app's data/ on the bench (settings.json, layouts/)
