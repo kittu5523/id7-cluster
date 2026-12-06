@@ -1,5 +1,9 @@
 # Changelog
 
+## Kittu Cluster 0.2.0
+
+- New theme **Neon**: a 240-degree cyan-to-magenta rev ring round a big speed, the gear inside it, oil and water bars on the left, fuel and range on the right, the clock / range / outside temperature strip along the bottom. Checked on the bench (Windows); not yet on a car.
+
 ## Kittu Cluster 0.1.0
 
 - Started from bimmer-lab's Cluster Themes 0.19.11 (https://github.com/bimmer-lab/apps, commit bfecc14), renamed to `kittu_cluster` so it can sit next to bimmer-lab's app on the car.

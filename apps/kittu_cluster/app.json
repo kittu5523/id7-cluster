@@ -2,7 +2,7 @@
   "id": "kittu_cluster",
   "title": "Kittu Cluster",
   "description": "Kittu's iDrive 7 cluster themes, built on bimmer-lab's Cluster Themes engine (MIT): redraws the instrument cluster with our own themes plus the GT3, M, Sport, Minimal and other bimmer-lab themes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "vendor": "custom",
   "loggingId": "KTC1",
   "autostart": true,
@@ -123,6 +123,10 @@
           "Off (BMW's own cluster)"
         ],
         [
+          "neon",
+          "Neon"
+        ],
+        [
           "gt3",
           "GT3"
         ],
@@ -201,6 +205,10 @@
           "Off (BMW's own cluster)"
         ],
         [
+          "neon",
+          "Neon"
+        ],
+        [
           "gt3",
           "GT3"
         ],
@@ -265,6 +273,10 @@
           "Off (BMW's own cluster)"
         ],
         [
+          "neon",
+          "Neon"
+        ],
+        [
           "gt3",
           "GT3"
         ],
@@ -327,6 +339,10 @@
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "neon",
+          "Neon"
         ],
         [
           "gt3",
@@ -397,6 +413,10 @@
           "Off (BMW's own cluster)"
         ],
         [
+          "neon",
+          "Neon"
+        ],
+        [
           "gt3",
           "GT3"
         ],
@@ -463,6 +483,10 @@
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "neon",
+          "Neon"
         ],
         [
           "gt3",

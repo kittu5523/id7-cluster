@@ -6,6 +6,10 @@
 
 ## Kittu Cluster
 
+<p align="center"><img src="docs/images/cluster-neon.png" width="900" alt="Neon theme on the instrument cluster (bench)"></p>
+
+**Our themes:** **Neon**, a cyan-to-magenta rev ring round a big speed, with oil, water and fuel bars.
+
 Redraws the whole instrument cluster in a theme of your choice. It brings our own themes plus the bimmer-lab set it is built on (GT3, M, M view, Vector, Sport, Minimal, Track, Drag, Rally, Retro 80s, Cruise, Dyno, Ribbon). Pick the theme on the center screen, or let it follow the SPORT / COMFORT / ECO PRO buttons.
 
 ## Install

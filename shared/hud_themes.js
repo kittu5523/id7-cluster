@@ -96,6 +96,16 @@ const THEMES = {
         bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [70, 74, 82, 255], head: [226, 228, 232, 255],
         ink: [12, 12, 14, 255], accent: [240, 243, 248, 255], well: [0, 0, 0, 255],
     },
+    // Neon (layout neon.json, kittu5523): cyan -> magenta rev ring round a big speed. Large areas stay pure black (above).
+    neon: {
+        name: 'Neon',
+        fg: [236, 250, 255, 255], dim: [112, 150, 180, 255], track: [28, 36, 52, 255], arc: [0, 229, 255, 255],
+        glow: 0, stripe: false,
+        bar: { low: [0, 229, 255], mid: [255, 0, 170], high: [255, 42, 42], midAt: 'shift' },
+        rev: { from: [0, 229, 255], to: [255, 0, 170] },
+        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [0, 140, 170, 255], head: [0, 229, 255, 255],
+        ink: [12, 12, 14, 255], accent: [255, 0, 170, 255], well: [0, 0, 0, 255],
+    },
     // Track (layout track.json): the race-dash frame of GT3 with amber headers, tyres and temps round a big gear.
     track: {
         name: 'Track',
